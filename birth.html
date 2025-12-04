@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>朱雪蕊 · 生日快乐</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+    html, body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI",
+                     "PingFang SC", "Microsoft YaHei", sans-serif;
+        background: radial-gradient(circle at 20% 20%, #ffb6e6 0,
+                    #1a0024 55%, #050010 100%);
+        color: #fff;
+    }
+    canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        z-index: 0;
+    }
+
+    /* 倒计时数字层 */
+    .countdown {
+        position: fixed;
+        z-index: 3;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #ffffff;
+        text-shadow:
+            0 0 25px rgba(255, 182, 230, 1),
+            0 0 60px rgba(255, 255, 255, 0.95);
+        transition: opacity 0.9s ease, transform 0.9s ease;
+        pointer-events: none;
+    }
+    .countdown.hide {
+        opacity: 0;
+        transform: translate(-50%, -60%);
+    }
+    .count-number {
+        font-size: clamp(80px, 11vw, 130px);
+        font-weight: 800;
+        letter-spacing: 0.18em;
+    }
+
+    /* 主界面 UI（名字 + 文案） */
+    .main-ui {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 1;
+    }
+    .main-ui.hidden {
+        opacity: 0;
+        transform: translateY(20px);
+        pointer-events: none;
+    }
+    .main-ui.show {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+        transition: opacity 1s ease-out, transform 1s ease-out;
+    }
+
+    .center-title {
+        position: absolute;
+        left: 50%;
+        top: 32%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        text-shadow: 0 0 25px rgba(255, 182, 230, 0.9),
+                     0 0 60px rgba(255, 255, 255, 0.8);
+        animation: glow 4s ease-in-out infinite alternate;
+        pointer-events: none;
+    }
+    .center-title .name {
+        font-size: clamp(42px, 5.2vw, 68px);
+        letter-spacing: 0.18em;
+        font-weight: 700;
+    }
+    .center-title .subtitle {
+        margin-top: 0.6rem;
+        font-size: clamp(18px, 2.3vw, 26px);
+        opacity: 0.9;
+    }
+
+    @keyframes glow {
+        from {
+            filter: drop-shadow(0 0 8px rgba(255, 192, 231, 0.9));
+        }
+        to {
+            filter: drop-shadow(0 0 20px rgba(255, 255, 255, 1));
+        }
+    }
+
+    /* 底部玻璃卡片文案 */
+    .card {
+        position: absolute;
+        left: 50%;
+        bottom: 7%;
+        transform: translateX(-50%);
+        width: min(90%, 640px);
+        padding: 18px 22px;
+        border-radius: 18px;
+        background: linear-gradient(
+            135deg,
+            rgba(255, 182, 230, 0.22),
+            rgba(115, 82, 255, 0.18)
+        );
+        backdrop-filter: blur(18px);
+        border: 1px solid rgba(255, 220, 255, 0.55);
+        box-shadow:
+            0 18px 40px rgba(0, 0, 0, 0.45),
+            0 0 0 1px rgba(255, 255, 255, 0.1);
+        color: #ffeaf7;
+    }
+    .card-title {
+        font-size: 14px;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+        opacity: 0.8;
+        margin-bottom: 4px;
+    }
+    .card-line {
+        font-size: 15px;
+        line-height: 1.7;
+    }
+    .card-line strong {
+        color: #ffe0ff;
+    }
+
+    /* 左上角提示 */
+    .hint {
+        position: absolute;
+        left: 18px;
+        top: 16px;
+        font-size: 13px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(10, 1, 30, 0.7);
+        border: 1px solid rgba(255, 190, 255, 0.5);
+        color: #ffdfff;
+        backdrop-filter: blur(16px);
+        opacity: 0.85;
+    }
+
+    /* 右下角音乐开关 */
+    .music-toggle {
+        position: absolute;
+        right: 18px;
+        bottom: 18px;
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 210, 255, 0.7);
+        background: radial-gradient(circle at 30% 20%,
+                    rgba(255, 230, 255, 0.9),
+                    rgba(90, 35, 120, 0.95));
+        box-shadow:
+            0 10px 25px rgba(0, 0, 0, 0.5),
+            0 0 0 1px rgba(255, 255, 255, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        backdrop-filter: blur(18px);
+        z-index: 4;
+        opacity: 0.92;
+    }
+    .music-toggle:hover {
+        box-shadow:
+            0 14px 32px rgba(0, 0, 0, 0.6),
+            0 0 0 1px rgba(255, 255, 255, 0.3);
+        transform: translateY(-1px);
+    }
+    .music-toggle-icon {
+        font-size: 20px;
+        transition: transform 0.4s ease;
+    }
+    .music-toggle.on .music-toggle-icon {
+        animation: spin 6s linear infinite;
+    }
+    @keyframes spin {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+</style>
+</head>
+<body>
+<canvas id="fireworks"></canvas>
+
+<!-- 背景音乐：把同目录的 mp3 名称改成下面这个 -->
+<audio id="bgm" src="birthday_music.mp3" preload="auto" loop></audio>
+
+<!-- 倒计时层 -->
+<div id="countdown-wrapper" class="countdown">
+    <div id="count-number" class="count-number">3</div>
+</div>
+
+<!-- 主界面：名字 + 文案 + 提示 + 音乐按钮 -->
+<div class="main-ui hidden" id="main-ui">
+    <div class="center-title">
+        <div class="name">朱雪蕊</div>
+        <div class="subtitle">生日快乐 · Happy Birthday</div>
+    </div>
+
+    <div class="card">
+        <div class="card-title">FOR ZHU XUERUI</div>
+        <div class="card-line">
+            🌸 <strong>愿你永远被温柔以待，心里有光，眼里有笑。</strong><br />
+            ✨ 这一年所有的努力和心事，都在今晚被烟花温柔照亮。<br />
+            💌 愿你走过的每一步，都通向更好的自己，也通向更想去的远方。<br />
+            🎂 朱雪蕊，愿你平安喜乐，鲜花与星光都向你靠拢。
+        </div>
+    </div>
+
+    <div class="hint">💗 点击任意位置，送你一朵粉色烟花</div>
+
+    <div class="music-toggle" id="music-toggle" title="音乐开关">
+        <div class="music-toggle-icon">♪</div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const canvas = document.getElementById("fireworks");
+    const ctx = canvas.getContext("2d");
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let centerX = width / 2;
+    let centerY = height / 2;
+    let dpr = window.devicePixelRatio || 1;
+
+    let introParticles = [];
+    let fireworks = [];
+    let particles = [];
+
+    let lastTime = 0;
+    let autoTimer = 0;
+
+    // 倒计时逻辑
+    const countdownWrapper = document.getElementById("countdown-wrapper");
+    const countNumberEl = document.getElementById("count-number");
+    const mainUI = document.getElementById("main-ui");
+
+    const countdownNumbers = ["3", "2", "1"];
+    let countdownIndex = 0;
+    let countdownAccum = 0;
+    let enableFireworks = false;
+
+    function startMainScene() {
+        countdownWrapper.classList.add("hide");
+        mainUI.classList.remove("hidden");
+        mainUI.classList.add("show");
+        enableFireworks = true;
+    }
+
+    function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        centerX = width / 2;
+        centerY = height / 2;
+        dpr = window.devicePixelRatio || 1;
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        initIntroParticles();
+    }
+
+    function initIntroParticles() {
+        introParticles = [];
+        const count = width < 640 ? 900 : 1500;
+        const maxR = Math.min(width, height) * 0.45;
+
+        const palette = [
+            "#ffb6e6",
+            "#ff8fd8",
+            "#ffc1ff",
+            "#ffe1f5",
+            "#f6a6ff",
+            "#ffd6c9"
+        ];
+
+        for (let i = 0; i < count; i++) {
+            const radius = Math.random() * maxR * (0.3 + 0.7 * Math.random());
+            const angle = Math.random() * Math.PI * 2;
+            const speed = (0.15 + Math.random() * 0.25) * (Math.random() < 0.5 ? 1 : -1);
+            const band = Math.random() < 0.35;
+            const colorHex = palette[Math.floor(Math.random() * palette.length)];
+            introParticles.push({
+                radius,
+                angle,
+                speed,
+                band,
+                colorHex
+            });
+        }
+    }
+
+    function hexToRgba(hex, alpha) {
+        hex = hex.replace("#", "");
+        const bigint = parseInt(hex, 16);
+        const r = (bigint >> 16) & 255;
+        const g = (bigint >> 8) & 255;
+        const b = bigint & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function drawIntroParticles(delta) {
+        const maxR = Math.min(width, height) * 0.45;
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = 0; i < introParticles.length; i++) {
+            const p = introParticles[i];
+            p.angle += p.speed * (delta / 1000);
+
+            const baseRadius = p.radius;
+            const ellipseYScale = p.band ? 0.45 : 0.7;
+            const offsetX = p.band ? Math.sin(p.angle * 2.2) * (maxR * 0.2) : 0;
+
+            const x = centerX + Math.cos(p.angle) * baseRadius + offsetX;
+            const y = centerY + Math.sin(p.angle) * baseRadius * ellipseYScale;
+
+            const depth = 0.35 + 0.65 * (p.radius / maxR);
+            const alpha = depth * (p.band ? 1 : 0.8);
+            const size = p.band ? 1.1 + (1 - depth) * 1.2 : 0.8 + (1 - depth) * 1.0;
+
+            ctx.beginPath();
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = hexToRgba(p.colorHex, alpha);
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    // 音频相关
+    const bgm = document.getElementById("bgm");
+    const musicToggle = document.getElementById("music-toggle");
+    let musicOn = false;
+    let audioUnlocked = false;
+    let audioCtx = null;
+
+    function unlockAudio() {
+        if (audioUnlocked) return;
+        audioUnlocked = true;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+            audioCtx = new AC();
+        }
+    }
+
+    function tryStartMusic() {
+        if (!bgm) return;
+        if (musicOn) return;
+        bgm.play().then(() => {
+            musicOn = true;
+            if (musicToggle) musicToggle.classList.add("on");
+        }).catch(() => {
+            // 有些浏览器会拦截，这里静默失败即可
+        });
+    }
+
+    function playPop() {
+        if (!audioCtx || !audioUnlocked) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        const now = audioCtx.currentTime;
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(80, now + 0.25);
+
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.25);
+    }
+
+    if (musicToggle) {
+        musicToggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            unlockAudio();
+            if (!bgm) return;
+            if (bgm.paused) {
+                bgm.play().then(() => {
+                    musicOn = true;
+                    musicToggle.classList.add("on");
+                }).catch(() => {});
+            } else {
+                bgm.pause();
+                musicOn = false;
+                musicToggle.classList.remove("on");
+            }
+        });
+    }
+
+    // 烟花
+    const pinkPalette = [
+        "#ffb6e6",
+        "#ff8fd8",
+        "#ffc1ff",
+        "#ffd6f5",
+        "#f6a6ff",
+        "#ff9ccf",
+        "#ffe5ff"
+    ];
+
+    function random(min, max) {
+        return Math.random() * (max - min) + min;
+    }
+
+    class Firework {
+        constructor(startX, startY, targetX, targetY, color) {
+            this.x = startX;
+            this.y = startY;
+            this.sx = startX;
+            this.sy = startY;
+            this.tx = targetX;
+            this.ty = targetY;
+            this.distanceToTarget = Math.hypot(targetX - startX, targetY - startY);
+            this.distanceTraveled = 0;
+            this.speed = random(6, 9);
+            this.angle = Math.atan2(targetY - startY, targetX - startX);
+            this.color = color;
+            this.trail = [];
+            this.trailLength = 8;
+            for (let i = 0; i < this.trailLength; i++) {
+                this.trail.push({ x: this.x, y: this.y });
+            }
+        }
+        update(delta) {
+            this.trail.pop();
+            this.trail.unshift({ x: this.x, y: this.y });
+
+            const vx = Math.cos(this.angle) * this.speed * (delta / 16);
+            const vy = Math.sin(this.angle) * this.speed * (delta / 16);
+
+            this.x += vx;
+            this.y += vy;
+
+            this.distanceTraveled = Math.hypot(this.x - this.sx, this.y - this.sy);
+            if (this.distanceTraveled >= this.distanceToTarget) {
+                this.explode();
+                return true;
+            }
+            return false;
+        }
+        explode() {
+            const count = 90 + Math.floor(Math.random() * 60);
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle(this.tx, this.ty, this.color));
+            }
+            if (audioUnlocked) playPop();
+        }
+        draw(ctx) {
+            ctx.beginPath();
+            const last = this.trail[this.trail.length - 1];
+            ctx.moveTo(last.x, last.y);
+            ctx.lineTo(this.x, this.y);
+            ctx.strokeStyle = this.color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+    }
+
+    class Particle {
+        constructor(x, y, color) {
+            this.x = x;
+            this.y = y;
+            this.angle = Math.random() * Math.PI * 2;
+            this.speed = random(1.5, 6);
+            this.friction = 0.96;
+            this.gravity = 0.045;
+            this.color = color;
+            this.alpha = 1;
+            this.decay = random(0.012, 0.025);
+            this.trail = [];
+            this.trailLength = 6;
+            for (let i = 0; i < this.trailLength; i++) {
+                this.trail.push({ x: this.x, y: this.y });
+            }
+        }
+        update(delta) {
+            this.trail.pop();
+            this.trail.unshift({ x: this.x, y: this.y });
+
+            this.speed *= Math.pow(this.friction, delta / 16);
+            this.x += Math.cos(this.angle) * this.speed * (delta / 16) * 2;
+            this.y += Math.sin(this.angle) * this.speed * (delta / 16) * 2
+                + this.gravity * (delta / 16) * 60;
+
+            this.alpha -= this.decay * (delta / 16);
+            return this.alpha <= 0;
+        }
+        draw(ctx) {
+            ctx.beginPath();
+            const last = this.trail[this.trail.length - 1];
+            ctx.moveTo(last.x, last.y);
+            ctx.lineTo(this.x, this.y);
+            const alpha = Math.max(this.alpha, 0);
+            ctx.strokeStyle = this.color.replace("1)", alpha + ")");
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+        }
+    }
+
+    function createRandomFirework() {
+        const startX = random(width * 0.2, width * 0.8);
+        const startY = height;
+        const targetX = random(width * 0.15, width * 0.85);
+        const targetY = random(height * 0.12, height * 0.55);
+        const colorHex =
+            pinkPalette[Math.floor(Math.random() * pinkPalette.length)];
+        const color = hexToRgba(colorHex, 1);
+        fireworks.push(new Firework(startX, startY, targetX, targetY, color));
+    }
+
+    canvas.addEventListener("click", (e) => {
+        if (!audioUnlocked) {
+            unlockAudio();
+            tryStartMusic(); // 第一次点击时尝试自动开音乐
+        }
+        const rect = canvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const startX = random(width * 0.3, width * 0.7);
+        const startY = height;
+        const colorHex =
+            pinkPalette[Math.floor(Math.random() * pinkPalette.length)];
+        const color = hexToRgba(colorHex, 1);
+        fireworks.push(new Firework(startX, startY, x, y, color));
+    });
+
+    function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const delta = timestamp - lastTime;
+        lastTime = timestamp;
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "rgba(5, 0, 16, 0.35)";
+        ctx.fillRect(0, 0, width, height);
+
+        drawIntroParticles(delta);
+
+        // 倒计时
+        if (!enableFireworks) {
+            countdownAccum += delta;
+            if (countdownAccum >= 1000) {
+                countdownAccum -= 1000;
+                countdownIndex++;
+                if (countdownIndex < countdownNumbers.length) {
+                    countNumberEl.textContent = countdownNumbers[countdownIndex];
+                } else if (!enableFireworks) {
+                    startMainScene();
+                }
+            }
+        }
+
+        if (enableFireworks) {
+            autoTimer += delta;
+            if (autoTimer > 750) {
+                createRandomFirework();
+                autoTimer = 0;
+            }
+
+            ctx.globalCompositeOperation = "lighter";
+
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                const fw = fireworks[i];
+                const done = fw.update(delta);
+                fw.draw(ctx);
+                if (done) fireworks.splice(i, 1);
+            }
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                const done = p.update(delta);
+                p.draw(ctx);
+                if (done) particles.splice(i, 1);
+            }
+        }
+
+        requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
